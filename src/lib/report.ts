@@ -4,7 +4,7 @@
 export type ReportKindStr = "SALES" | "LOCATION"
 
 /** Common package types from the template, offered as suggestions (free text is still allowed). */
-export const REPORT_PACKAGE_SUGGESTIONS = ["AR3i", "ARTT", "Cashout", "Rental", "Rental TT", "JuiceSup", "Recon", "Installment", "Helmet", "Table Top", "Famous Amos", "Big Onion", "Fresh Hub"] as const
+export const REPORT_PACKAGE_SUGGESTIONS = ["AR3i", "ARJ", "Cashout", "Rental", "Rental TT", "JuiceSup", "Recon", "Installment", "Helmet", "Table Top", "Famous Amos", "Big Onion", "Fresh Hub"] as const
 /** Location "Type" dropdown (values used in the template). */
 export const LOCATION_TYPES = ["Handover", "New Location", "Relocate"] as const
 
