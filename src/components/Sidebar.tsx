@@ -150,6 +150,20 @@ export default function Sidebar({ user, onClose, isSuperAdmin: actualSuperAdmin,
     setUnreadPatch(PATCH_NOTES.filter((n) => !lastSeen || compareVersions(n.version, lastSeen) > 0).length)
   }, [pathname])
 
+  const moreLinks = [
+    { href: "/patch-notes", label: "What's New", icon: Icons.whatsNew, badge: unreadPatch },
+    { href: "/feedback", label: "Feedback", icon: Icons.feedback, badge: 0 },
+    { href: "/faq", label: "Help & FAQ", icon: Icons.faq, badge: 0 },
+    { href: "/settings", label: "Settings", icon: Icons.settings, badge: 0 },
+  ]
+  // Closed by default; always open while on one of its pages
+  const onMorePage = moreLinks.some((l) => l.href === pathname)
+  const [moreToggled, setMoreToggled] = useState<boolean | null>(null)
+  const moreOpen = moreToggled ?? onMorePage
+  function toggleMore() {
+    setMoreToggled(!moreOpen)
+  }
+
   const nav = [
     { href: "/", label: "Dashboard", icon: Icons.dashboard, count: 0 },
     { href: "/leads", label: "Leads", icon: Icons.leads, count: 0 },
@@ -255,47 +269,54 @@ export default function Sidebar({ user, onClose, isSuperAdmin: actualSuperAdmin,
       {/* View As selector — super admins only */}
       {actualSuperAdmin && <ViewAsSelector users={viewAsUsers} currentViewAs={viewingAs} />}
 
-      {/* Settings + FAQ */}
-      <div className="px-3 pb-1 border-t border-slate-800 pt-2">
-        <ThemeToggle />
-        {[
-          { href: "/patch-notes", label: "What's New", icon: Icons.whatsNew, badge: unreadPatch },
-          { href: "/feedback", label: "Feedback", icon: Icons.feedback, badge: 0 },
-          { href: "/faq", label: "Help & FAQ", icon: Icons.faq, badge: 0 },
-          { href: "/settings", label: "Settings", icon: Icons.settings, badge: 0 },
-        ].map(({ href, label, icon, badge }) => {
-          const active = pathname === href
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onClose}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                active ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              <span className={active ? "text-white" : "text-slate-500"}>{icon}</span>
-              {label}
-              {badge > 0 && <Badge n={badge} />}
-            </Link>
-          )
-        })}
-      </div>
-
-      {/* Copyright */}
-      <div className="px-5 pb-2">
-        <a
-          href="/disclaimer"
-          target="_blank"
-          className="text-[10px] text-slate-600 hover:text-slate-400 transition leading-tight block"
+      {/* More: theme, What's New, Feedback, FAQ, Settings — collapsed by default to keep the phone menu short */}
+      <div className="px-3 pt-2 pb-1 border-t border-slate-800">
+        <button
+          onClick={toggleMore}
+          aria-expanded={moreOpen}
+          className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-all"
         >
-          © {new Date().getFullYear()} Tan Jia Jin. All rights reserved.<br />
-          Proprietary software — unauthorised use prohibited.
-        </a>
+          <span className="text-slate-500">{Icons.settings}</span>
+          More
+          {!moreOpen && unreadPatch > 0 && <Badge n={unreadPatch} />}
+          <svg className={`ml-auto transition-transform ${moreOpen ? "rotate-180" : ""}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+        </button>
+        {moreOpen && (
+          <div className="pb-1">
+            <ThemeToggle />
+            {moreLinks.map(({ href, label, icon, badge }) => {
+              const active = pathname === href
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onClose}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    active ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  }`}
+                >
+                  <span className={active ? "text-white" : "text-slate-500"}>{icon}</span>
+                  {label}
+                  {badge > 0 && <Badge n={badge} />}
+                </Link>
+              )
+            })}
+            <a
+              href="/disclaimer"
+              target="_blank"
+              className="px-3 pt-2 text-[10px] text-slate-600 hover:text-slate-400 transition leading-tight block"
+            >
+              © {new Date().getFullYear()} Tan Jia Jin. All rights reserved.<br />
+              Proprietary software — unauthorised use prohibited.
+            </a>
+          </div>
+        )}
       </div>
 
-      {/* User */}
-      <div className="px-3 py-4 border-t border-slate-800">
+      {/* User + sign out on one line */}
+      <div className="px-3 py-2 border-t border-slate-800">
         <div className="flex items-center gap-3 px-3 py-2 rounded-lg">
           <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center shrink-0 text-xs font-bold text-white">
             {initials(user.name)}
@@ -306,14 +327,16 @@ export default function Sidebar({ user, onClose, isSuperAdmin: actualSuperAdmin,
               {user.role === "SUPER_ADMIN" ? "Super Admin" : user.role === "ADMIN" ? "Manager" : user.role === "TEAM_LEADER" ? "Team Leader" : "Salesperson"}
             </p>
           </div>
+          <button
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            title="Sign out"
+            aria-label="Sign out"
+            className="flex items-center gap-1.5 shrink-0 px-2 py-1.5 text-xs text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+          >
+            {Icons.logout}
+            Sign out
+          </button>
         </div>
-        <button
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          className="flex items-center gap-2 w-full px-3 py-2 mt-1 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
-        >
-          {Icons.logout}
-          Sign out
-        </button>
       </div>
     </aside>
   )
